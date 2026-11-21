@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sistema de Presença com Reconhecimento Facial · TCC SENAI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blur:url("assets/fundo-vermelho.jpg"); --hero:url("assets/hero.webp"); --ribbon:url("assets/fundo-linhas.jpg"); --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --bg:#050304; --ink:#f7f0f0; --mute:#b7a7a9; --red:#8B0000; --red2:#c11f27; --line:rgba(255,255,255,.14);
+  --sans:'Manrope','Helvetica Neue',Arial,sans-serif;
+  color-scheme:dark; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;font-size:17px;line-height:1.5;overflow-x:hidden;font-optical-sizing:auto}
+img{max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px;position:relative;z-index:2}
+h1,h2,h3{font-weight:400;letter-spacing:-.035em;line-height:1.08;margin:0}
+.glass{position:relative;background:linear-gradient(160deg,rgba(40,24,26,.72),rgba(22,14,15,.82));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:34px;box-shadow:inset 1px 1px 0 rgba(255,255,255,.22),inset 0 0 18px rgba(255,255,255,.05),0 14px 34px rgba(0,0,0,.35)}
+.glass::after{content:none}
+.kick{font-size:clamp(16px,2vw,22px);font-weight:300}
+h2{font-size:clamp(26px,3vw,44px);max-width:17ch;margin-top:6px}
+.sub{max-width:52ch;margin:16px 0 0;color:#e9dede;font-size:clamp(15px,1.6vw,18px)}
+.logo{height:26px;width:auto;display:block}
+
+/* nav */
+nav{position:absolute;z-index:30;top:calc(26px + env(safe-area-inset-top,0px));left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,6vw,110px)}
+.pillnav{position:absolute;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:clamp(16px,3vw,44px);padding:8px 10px 8px 34px;border-radius:999px;background:rgba(10,6,7,.82);border:1px solid var(--line);font-size:14px}
+.pillnav a{text-decoration:none;color:#e8dcdc}
+.btn{display:inline-block;text-decoration:none;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:14px;font-weight:400;padding:9px 22px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn:hover{background:rgba(255,255,255,.34)}
+.btn.solid{background:#fff;color:#1a0507;font-weight:500}
+@media(min-width:820px){.pillnav{display:flex}}
+@media(max-width:819px){nav .mbtn{margin-left:auto}}@media(min-width:820px){.mbtn{display:none}}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:grid;place-items:center;text-align:center;overflow:hidden;background:#000}
+.hero::before{content:"";position:absolute;inset:-4%;background:var(--hero) center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(transparent,var(--bg))}
+.hero .in{position:relative;z-index:2;padding:120px 22px 90px}
+.hero h1{font-size:clamp(30px,3.6vw,54px);max-width:14ch;margin:0 auto;background:linear-gradient(180deg,#fff 30%,#c9b5b7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:22px 0 0;letter-spacing:.12em;font-size:clamp(10px,1vw,14px);color:#efe2e2}
+@media(min-width:820px){.hero h1{max-width:none}.hero h1 .d{display:block}}
+.hero p b{font-weight:500;color:#fff}
+
+/* problema */
+.prob{position:relative;padding:90px 0 70px;background:var(--ribbon) 60% 20%/cover no-repeat,#000}
+.prob::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000 15%,rgba(0,0,0,.35) 60%,rgba(0,0,0,.65))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.chips span{background:rgba(255,255,255,.14);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:13px}
+.stats{display:grid;margin-top:60px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stat{padding:30px 0}
+.stat strong{display:block;font-weight:200;font-size:clamp(44px,4.6vw,66px);letter-spacing:-.04em;line-height:1}
+.stat span{display:block;color:#e4d6d6;max-width:30ch;margin-top:8px}
+.stat sup a{color:#fff;font-size:12px;opacity:.8;text-decoration:none;margin-left:3px}
+.stat+.stat{border-top:1px solid var(--line)}
+@media(min-width:820px){.stats{grid-template-columns:repeat(3,1fr)}.stat{padding:34px 32px}.stat:first-child{padding-left:8px}.stat+.stat{border-top:0;border-left:1px solid var(--line)}}
+
+/* cartão rosa */
+.pinkw{background:var(--bg);padding:0 14px 50px}
+.pink{max-width:1240px;margin:0 auto;border-radius:44px;padding:clamp(28px,5vw,64px);position:relative;overflow:hidden;color:#6d0b10;
+  background:radial-gradient(40% 70% at 55% 25%,#f6e5e4,transparent 70%),radial-gradient(40% 50% at 15% 90%,#efc9c9,transparent 70%),linear-gradient(135deg,#bd9496,#cfa9aa 50%,#b98a8d)}
+.pink::before{content:"";position:absolute;inset:0;background:var(--noise);opacity:.22;mix-blend-mode:multiply;pointer-events:none}
+.pink>*{position:relative}
+.pink .logo{filter:none}
+.pgrid{display:grid;gap:30px;margin-top:30px}
+.pink h2{font-weight:700;color:#8B0000;font-size:clamp(30px,4.6vw,54px);max-width:12ch;letter-spacing:-.025em}
+.pink p{color:#2a0d10;max-width:34ch;margin:22px 0 0;font-size:clamp(15px,1.7vw,19px);font-weight:400}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini{background:#fff;color:#1b0b0d;border-radius:22px;padding:18px;box-shadow:0 14px 30px rgba(80,10,15,.25)}
+.mini i{width:36px;height:36px;border-radius:50%;background:#8B0000;color:#fff;display:grid;place-items:center;font-style:normal;font-size:17px;margin-bottom:12px}
+.mini b{display:block;color:#8B0000;font-weight:600;font-size:15px}
+.mini span{font-size:14px;color:#2b1a1c;font-weight:400}
+@media(min-width:900px){.pgrid{grid-template-columns:1.1fr 1fr;align-items:center}}
+
+/* camadas */
+.layers{position:relative;padding:90px 0;background:var(--ribbon) 80% 90%/160% no-repeat,#000}
+.layers::before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.arch{display:grid;gap:14px;margin-top:44px}
+.node{padding:22px}.node.glass{background:linear-gradient(160deg,rgba(32,32,32,.92),rgba(22,22,22,.94))}
+.node small{font-size:12px;color:#d9c8c8}
+.node h3{font-size:19px;font-weight:700;margin:6px 0 8px;letter-spacing:-.01em}
+.node p{margin:0;font-size:14px;font-weight:400;color:#eadede}
+.tech{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.tech span{background:#dcdcdc;color:#111;border-radius:999px;font-size:11px;font-weight:500;padding:4px 12px}
+@media(min-width:960px){.arch{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:600px) and (max-width:959px){.arch{grid-template-columns:1fr 1fr}}
+
+/* perfis */
+.perf{position:relative;padding:90px 0;background:linear-gradient(180deg,rgba(60,0,4,.85),rgba(20,0,2,.9)),var(--ribbon) center/cover}
+.perf .kick{color:#ff2a2a}
+.perf h2{font-weight:600;font-size:clamp(24px,2.5vw,36px);max-width:18ch}
+.cols{display:grid;gap:16px;margin-top:46px}
+.col{padding:28px;min-height:250px}
+.col h3{font-size:24px}
+.col small{display:block;font-size:12px;color:#d9c8c8;margin:2px 0 16px}
+.col ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:14px;font-weight:400}
+.col li::before{content:"· ";color:#fff}
+@media(min-width:860px){.cols{grid-template-columns:repeat(3,1fr)}}
+
+/* objetivos */
+.obj{position:relative;padding:100px 0;background:linear-gradient(rgba(20,0,2,.3),rgba(20,0,2,.4)),var(--blur) center/cover}
+.obj h2{max-width:14ch}
+.obj .sub{font-weight:500;color:#fff}
+.rows{display:grid;gap:14px;margin-top:44px}
+.rw{padding:22px 30px;border-radius:30px;display:grid;gap:6px;font-size:15px}
+.rw b{font-weight:600}
+.rw em{font-style:normal;color:#e3d2d2}
+@media(min-width:860px){.rw{grid-template-columns:1.25fr 1fr;align-items:center}}
+
+/* provas */
+.prv{position:relative;padding:90px 0;background:#0b0b0b}
+.prv::before{content:"";position:absolute;inset:0;background:var(--noise);opacity:.18}
+.prv h2{max-width:20ch;font-size:clamp(24px,2.5vw,36px)}
+.prv h2 b{font-weight:600}
+.slots{display:grid;gap:14px;margin-top:50px}
+.slot{min-height:190px;display:grid;place-items:center;text-align:center;padding:20px;border:1.5px dashed rgba(255,255,255,.22);border-radius:22px;font-size:clamp(20px,2.4vw,28px);font-weight:500;line-height:1.2}
+.slot small{display:block;font-size:13px;font-weight:300;color:var(--mute);margin-top:8px}
+.docs{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:40px}
+.docs .glass{padding:18px 36px;border-radius:26px;font-weight:500;font-size:15px}
+@media(min-width:860px){.slots{grid-template-columns:repeat(3,1fr)}}
+
+/* sistema */
+.sis{padding:96px 0;background:linear-gradient(var(--bg),#0c0507)}
+.tabs{display:flex;gap:8px;margin:34px 0 20px;overflow-x:auto}
+.tab{flex:none;font:400 15px var(--sans);color:var(--mute);background:transparent;border:1px solid var(--line);padding:10px 22px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:#fff;color:#1a0507;border-color:#fff}
+.panel[hidden]{display:none}
+.stage{display:grid;gap:26px;align-items:center}
+@media(min-width:900px){.stage{grid-template-columns:1.5fr 1fr}}
+.lap{position:relative;border:8px solid #2a2022;border-bottom-width:14px;border-radius:16px 16px 6px 6px;aspect-ratio:1.95/1;display:grid;place-items:center;text-align:center;padding:0;overflow:hidden;background:#150c0e}
+.lap::after{content:"";position:absolute;left:-4%;right:-4%;bottom:-22px;height:10px;background:#2a2022;border-radius:0 0 14px 14px}
+.lap span{color:var(--mute);font-size:14px;max-width:28ch}
+.lap b{display:block;font-weight:500;color:#fff;font-size:17px;margin-bottom:4px}
+.info h3{font-size:28px;font-weight:400}.lap img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
+.info p{color:var(--mute);margin:8px 0 0}
+.info ul{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;font-weight:400}
+.info li::before{content:"· "}
+
+/* equipe */
+.team{display:grid;gap:12px;margin-top:34px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.p{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:26px;font-weight:400}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:600;font-size:14px}
+.p span{display:block;font-size:12px;color:var(--mute);font-weight:300}
+
+/* fim */
+.end{position:relative;text-align:center;padding:130px 0;background:radial-gradient(60% 90% at 50% 110%,rgba(160,10,20,.75),transparent 70%),#050304}
+.end h2{margin:8px auto 0;font-size:clamp(30px,3.6vw,52px);max-width:none}
+.end .sub{margin:18px auto 0}
+.go{display:flex;gap:28px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:40px}
+.qr{width:116px;height:116px;border-radius:14px;background:#fff;display:grid;place-items:center;color:#555;font-size:12px;line-height:1.3;padding:10px;font-weight:400}
+.qrw{display:grid;gap:8px;justify-items:center;font-size:13px;color:var(--mute)}
+.src{padding:50px 0 24px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.src ol{margin:12px 0 0;padding-left:20px;display:grid;gap:7px}
+.src a{overflow-wrap:anywhere}.src a:hover{color:#fff}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:6px 20px calc(26px + env(safe-area-inset-bottom,0px))}
+.num{display:inline-block;margin-right:14px}
+@media(max-width:819px){
+ nav{flex-wrap:wrap;row-gap:12px;padding:0 16px}
+ .mbtn{display:none}
+ .pillnav{display:flex;position:static;transform:none;order:3;width:100%;justify-content:space-between;gap:4px;padding:6px 6px 6px 16px;border-radius:999px;background:rgba(10,6,7,.82);font-size:12px}
+ .pillnav .btn{display:inline-block;padding:7px 14px;font-size:12px}
+ .hero{min-height:560px}
+ .hero .in{padding:150px 22px 70px}
+ .hero h1{font-size:33px;max-width:8.5em}
+ .chips{flex-direction:column}
+ .chips span{border-radius:12px;padding:13px 16px;background:#161212;border:0;font-size:14px}
+ .pinkw{padding:0 0 40px}
+ .pink{border-radius:36px;padding:30px 20px}
+ .cards{grid-template-columns:1fr}
+ .mini{display:grid;grid-template-columns:44px 1fr;column-gap:14px;align-items:center}
+ .mini i{grid-row:1/3;width:44px;height:44px;border-radius:10px;margin:0}
+ .node.glass,.col.glass,.rw.glass,.p.glass{border-radius:18px}
+ .node h3{font-size:22px}.node p{font-size:16px}
+ .tech span{flex:1;text-align:center;border-radius:8px;padding:9px 6px;font-size:12px}
+ .perf h2{font-size:30px}
+ .col{min-height:0}
+ .obj{background:linear-gradient(rgba(8,2,3,.82),rgba(8,2,3,.9)),var(--ribbon) center/cover}
+ .rw.glass{background:rgba(70,14,20,.5);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border:0}
+ .rw .num{display:block;font-size:26px;font-weight:300;color:#ff6b6b;margin:0 0 8px}
+ .slot{border:0;background:#151010;border-radius:14px;min-height:92px;font-size:18px;font-weight:600}
+ .slot small{display:none}
+ .docs{flex-direction:column}
+ .docs .glass{width:100%;text-align:center;border-radius:26px;background:#2b2626}
+}
+.vid{margin-top:80px}
+.vid h3{font-size:clamp(22px,2.6vw,34px);margin-top:6px;max-width:22ch}
+.vframe{margin-top:26px;border:8px solid #2a2022;border-radius:16px;overflow:hidden;background:#000;max-width:980px}
+.vframe video{width:100%;display:block}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes rise{from{opacity:0;transform:translateY(26px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+ @keyframes fall{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:none}}
+ @keyframes drift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.1) translate3d(-1.5%,1%,0)}}
+ @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+ @keyframes pan{from{background-position:55% 20%}to{background-position:68% 32%}}
+ .hero::before{animation:drift 24s ease-in-out infinite alternate}
+ nav{animation:fall .9s .1s both}
+ .hero h1{animation:rise 1.2s .2s both}
+ .hero p{animation:rise 1s .6s both}
+ .panel:not([hidden]){animation:fadeIn .55s both}
+ .glass,.mini,.btn{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,background .3s,border-color .35s}
+ @media(hover:hover){.glass:hover,.mini:hover{transform:translateY(-5px)}.btn:hover{transform:translateY(-2px)}}
+ @media(min-width:820px){.prob{animation:pan 20s ease-in-out infinite alternate}}
+ html.js .rv{opacity:0;transform:translateY(30px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+ html.js .rv.in{opacity:1;transform:none}
+}
+.mq{overflow:hidden;border-block:1px solid var(--line);background:#050304;padding:15px 0;white-space:nowrap}
+.mq>div{display:inline-flex;gap:34px;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);padding-right:34px}
+.mq i{font-style:normal;color:#c11f27}
+.cue{position:absolute;z-index:3;left:50%;bottom:22px;transform:translateX(-50%);width:30px;height:48px;border:1.5px solid rgba(255,255,255,.55);border-radius:18px;display:grid;place-items:start center}
+.cue::before{content:"";width:4px;height:9px;border-radius:3px;background:#fff;margin-top:9px}
+.progress{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#8B0000,#ff4a3d,#ffb36b);z-index:60}
+.orb{position:absolute;border-radius:50%;filter:blur(46px);background:radial-gradient(circle,rgba(255,70,60,.55),transparent 70%);z-index:1;pointer-events:none}
+.cf{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:80}
+.btn,.tab,.pill{position:relative;overflow:hidden}
+.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes mq{to{transform:translateX(-50%)}}
+ @keyframes wheel{0%{opacity:1;transform:translateY(0)}80%,100%{opacity:0;transform:translateY(18px)}}
+ @keyframes shine{from{background-position:120% 0}to{background-position:-120% 0}}
+ @keyframes orb{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,-30px,0) scale(1.25)}}
+ @keyframes rip{to{transform:scale(4);opacity:0}}
+ @keyframes cf{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+ @keyframes ring{0%{box-shadow:0 0 0 0 rgba(139,0,0,.55)}70%,100%{box-shadow:0 0 0 12px rgba(139,0,0,0)}}
+ @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+ .mq>div{animation:mq 32s linear infinite}
+ .mq:hover>div{animation-play-state:paused}
+ .cue::before{animation:wheel 1.8s infinite}
+ .orb{animation:orb 14s ease-in-out infinite alternate}
+ .rip{transform:scale(0);animation:rip .7s ease-out forwards}
+ .cf{animation:cf .85s ease-out forwards}
+ .hero h1{background:linear-gradient(100deg,#fff 35%,#d6bcbe 45%,#fff 55%,#caa 70%,#fff);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:rise 1.2s .2s both,shine 8s linear 1.5s infinite}
+ .hero::before{translate:var(--px,0px) calc(var(--py,0px) + var(--sy,0px));transition:translate .35s ease-out}
+ .mini i{animation:ring 2.8s infinite}
+ .team .av{animation:bob 4s ease-in-out infinite}
+ .team .p:nth-child(2n) .av{animation-delay:-1.3s}.team .p:nth-child(3n) .av{animation-delay:-2.4s}
+ .btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.4) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+ .btn:hover::before{transform:translateX(120%);transition:transform .8s}
+ .btn:active,.tab:active{transform:scale(.94)}
+ .tab{transition:background .3s,color .3s,border-color .3s,transform .2s}
+ .glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.14),transparent 65%);opacity:0;transition:opacity .35s}
+ .glass:hover::after{opacity:1}
+ .pillnav a:not(.btn){position:relative;transition:color .3s}
+ .pillnav a:not(.btn)::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:#ff4a3d;transform:scaleX(0);transition:transform .35s}
+ .pillnav a.on{color:#fff}
+ .pillnav a.on::after{transform:scaleX(1)}
+ .stat strong{transition:text-shadow .4s}
+ .stat:hover strong{text-shadow:0 0 28px rgba(255,80,70,.55)}
+ .vframe{transition:box-shadow .5s}.vframe:hover{box-shadow:0 0 60px rgba(210,31,38,.35)}
+ @media(min-width:820px){
+  nav{position:fixed;transition:background .4s,padding .4s,top .4s}
+  nav.stuck{top:0;padding-top:16px;padding-bottom:26px;background:linear-gradient(rgba(5,3,4,.92),rgba(5,3,4,0))}
+ }
+}
+html{-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+a,button{touch-action:manipulation}
+.dl{display:inline-flex;gap:10px;align-items:center;justify-content:center;text-decoration:none;color:inherit;min-height:52px}
+.dl span{opacity:.7}
+.fact{padding:26px;text-align:left}
+.fact h3{font-size:20px;font-weight:600;margin:0 0 14px;letter-spacing:-.01em}
+.fact ul{margin:0;padding:0;list-style:none;display:grid;gap:10px;font-size:15px;font-weight:400}
+.fact li{padding-left:16px;position:relative}
+.fact li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:#c11f27}
+.fact b{font-weight:700;color:#fff}
+.fact small{display:block;margin-top:16px;color:var(--mute);font-size:12px}
+.tab{min-height:44px}
+@media(hover:none){.glass:active{transform:scale(.985)}}
+@media(max-width:819px){
+ .glass{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+ .orb{filter:blur(30px)}
+ .pillnav a{padding:8px 4px}
+ nav.stuck .pillnav{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;width:auto;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+ .docs .glass{min-height:54px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes slideDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+ @media(max-width:819px){nav.stuck .pillnav{animation:slideDown .4s both}}
+ .glass.live{border-color:rgba(255,120,110,.5);box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),inset 0 0 24px rgba(255,70,60,.13),0 14px 34px rgba(0,0,0,.35),0 0 28px rgba(210,31,38,.28)}
+ .glass.touch::after{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <nav aria-label="Principal">
+    <img class="logo" src="assets/logo-habga.png" alt="HABGA">
+    <div class="pillnav"><a href="#problema">Problema</a><a href="#solucao">Solução</a><a href="#sistema">Sistema</a><a href="#fontes">Fontes</a></div>
+    
+  </nav>
+  <div class="in">
+    <h1><span class="d">Sistema de Presença</span> <span class="d">com Reconhecimento Facial</span></h1>
+    <p>TRABALHO DE CONCLUSÃO DE CURSO · <b>SENAI</b> · 2026</p>
+  </div>
+  <a class="cue" href="#problema" aria-label="Rolar para baixo"></a>
+</header>
+
+<div class="mq" aria-hidden="true"><div><span>HTML</span><i>•</i><span>CSS</span><i>•</i><span>JavaScript</span><i>•</i><span>Node.js</span><i>•</i><span>PostgreSQL</span><i>•</i><span>JSON</span><i>•</i><span>TensorFlow</span><i>•</i><span>Face API</span><i>•</i><span>HTML</span><i>•</i><span>CSS</span><i>•</i><span>JavaScript</span><i>•</i><span>Node.js</span><i>•</i><span>PostgreSQL</span><i>•</i><span>JSON</span><i>•</i><span>TensorFlow</span><i>•</i><span>Face API</span><i>•</i></div></div>
+
+<section class="prob" id="problema">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="kick">O problema</div>
+        <h2>A chamada ainda toma tempo da aula.</h2>
+        <p class="sub">E controlar as faltas importa: elas mostram quem está se afastando da escola.</p>
+      </div>
+      <img class="logo" src="assets/logo-habga.png" alt="HABGA" style="margin-top:6px">
+    </div>
+    <div class="chips"><span>Chamada manual consome tempo</span><span>Erros no registro</span><span>Falta de padronização</span><span>Perda de informações</span></div>
+    <div class="stats">
+      <div class="stat"><strong>75%</strong><span>de presença mínima exigida. Passou de 25% de faltas, o aluno reprova.<sup><a href="#fontes">[1]</a></sup></span></div>
+      <div class="stat"><strong>3–5min</strong><span>é o tempo de uma chamada convencional.<sup><a href="#fontes">[2]</a></sup></span></div>
+      <div class="stat"><strong>1 dia</strong><span>por semana com burocracia, incluindo a chamada (2014).<sup><a href="#fontes">[3]</a></sup></span></div>
+    </div>
+  </div>
+</section>
+
+<div class="pinkw">
+  <div class="pink">
+    <img class="logo" src="assets/logo-habga.png" alt="HABGA">
+    <div class="pgrid">
+      <div>
+        <h2>Chamar aluno por aluno não deveria ser tarefa do professor.</h2>
+        <p>Entre 3 e 5 minutos por chamada e, em média, um dia por semana com burocracia.</p>
+      </div>
+      <div class="cards">
+        <div class="mini"><i>◷</i><b>Consumo de tempo</b><span>A aula começa atrasada.</span></div>
+        <div class="mini"><i>!</i><b>Erros no registro</b><span>Lista pode ser burlada.</span></div>
+        <div class="mini"><i>≡</i><b>Faltas difíceis de controlar</b><span>Limite de 25%.</span></div>
+        <div class="mini"><i>⌂</i><b>Escola precisa modernizar</b><span>Processo ainda manual.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="layers" id="solucao">
+  <div class="wrap">
+    <h2 style="max-width:24ch;font-size:clamp(24px,2.6vw,38px)">O sistema liga cinco camadas</h2>
+    <p class="sub">O totem que captura o rosto, o reconhecimento facial, o servidor, o banco de dados e os portais web de coordenador, professor e aluno.</p>
+    <div class="arch">
+      <div class="node glass"><small>CAMADA 1</small><h3>Totem na sala</h3><p>Câmera captura o rosto de quem se aproxima.</p><div class="tech"><span>HTML</span><span>CSS</span><span>JavaScript</span></div></div>
+      <div class="node glass"><small>CAMADA 2</small><h3>Reconhecimento facial</h3><p>Detecta o rosto e identifica o aluno.</p><div class="tech"><span>Face API</span><span>TensorFlow</span></div></div>
+      <div class="node glass"><small>CAMADA 3</small><h3>Servidor</h3><p>Recebe a identificação e aplica as regras de presença.</p><div class="tech"><span>Node.js</span><span>JSON</span></div></div>
+      <div class="node glass"><small>CAMADA 4</small><h3>Banco de dados</h3><p>Guarda alunos, turmas, matérias, totens e frequência.</p><div class="tech"><span>PostgreSQL</span></div></div>
+      <div class="node glass"><small>CAMADA 5</small><h3>Portais web</h3><p>Coordenador, professor e aluno acompanham tudo.</p><div class="tech"><span>HTML</span><span>CSS</span><span>JavaScript</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="perf">
+  <div class="wrap">
+    <div class="kick">Três perfis de acesso</div>
+    <h2>Quem cadastra, quem acompanha e quem justifica.</h2>
+    <div class="cols">
+      <div class="col glass"><h3>Coordenador</h3><small>Configura o sistema</small><ul><li>Cadastra professores</li><li>Cadastra turmas</li><li>Cadastra matérias</li><li>Cadastra alunos</li><li>Cadastra totens</li><li>Ao final, o sistema fica pronto para uso</li></ul></div>
+      <div class="col glass"><h3>Professor</h3><small>Acompanha as turmas</small><ul><li>Acessa o sistema e vê suas turmas</li><li>Acompanha a frequência automática</li><li>Consulta o histórico de aulas</li><li>Solicita atendimento à coordenação</li></ul></div>
+      <div class="col glass"><h3>Aluno</h3><small>Acompanha e justifica</small><ul><li>Acompanha a própria frequência</li><li>Envia atestado (JPG, PNG ou PDF)</li><li>Vincula o atestado às faltas e acompanha a análise da coordenação</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="obj">
+  <div class="wrap">
+    <h2>Cada objetivo virou uma etapa do desenvolvimento.</h2>
+    <p class="sub">O trabalho foi organizado com Kanban: por etapas, com tarefas divididas entre a equipe e atualizações constantes.</p>
+    <div class="rows">
+      <div class="rw glass"><b><span class="num">1</span>Estruturar o banco de dados do sistema</b><em>Etapa 1 · Estruturação do banco de dados</em></div>
+      <div class="rw glass"><b><span class="num">2</span>Desenvolver o site para coordenador, professor e aluno</b><em>Etapa 2 · Desenvolvimento do site</em></div>
+      <div class="rw glass"><b><span class="num">3</span>Implementar o reconhecimento facial nos totens</b><em>Etapa 3 · Implementação nos totens</em></div>
+      <div class="rw glass"><b><span class="num">4</span>Integrar os totens ao sistema de registro de presença</b><em>Etapa 4 · Integração com reconhecimento facial</em></div>
+    </div>
+  </div>
+</section>
+
+<section class="prv">
+  <div class="wrap">
+    <h2>O que está por trás da tela: <b>regras, testes e proteção de dados.</b></h2>
+    <div class="slots">
+      <div class="fact glass"><h3>Regras do sistema</h3><ul><li>Leituras do mesmo aluno em menos de 60 s são ignoradas (cooldown)</li><li>O primeiro registro do dia é entrada; os seguintes alternam entre saída e entrada</li><li>Saída antes do fim da aula vira saída antecipada</li><li>Pessoa não cadastrada não gera registro</li></ul></div>
+      <div class="fact glass"><h3>Resultados dos testes</h3><ul><li><b>1,4 s</b> para reconhecer e registrar a entrada (meta: até 2 s)</li><li><b>0,9 s</b> em média para atualizar o painel (meta: até 3 s)</li><li><b>92%</b> de acerto com pouca luz (15 de 20 capturas)</li><li>Teste do cooldown em cenário prolongado: pendente</li></ul><small>Fonte: relatório de testes da equipe.</small></div>
+      <div class="fact glass"><h3>Proteção de dados</h3><ul><li>O rosto só é cadastrado com consentimento do aluno ou do responsável</li><li>Senhas com hash e comunicação por HTTPS</li><li>Acesso restrito ao professor da turma e à coordenação</li><li>Biometria tratada conforme a LGPD</li></ul><small>Requisitos descritos na documentação do projeto.</small></div>
+    </div>
+    <div class="docs"><a class="glass dl" href="https://canva.link/o0zegku1nov3sjb" target="_blank" rel="noopener">Manual do Usuário e Administrador <span aria-hidden="true">↗</span></a><a class="glass dl" id="abnt" href="docs/TCC-documentacao-ABNT-corrigida.pdf" target="_blank" rel="noopener">Documentação ABNT <span aria-hidden="true">↗</span></a></div>
+  </div>
+</section>
+
+<section class="sis" id="sistema">
+  <div class="wrap">
+    <div class="kick">O sistema por dentro</div>
+    <h2>Três portais de acesso, um para cada perfil.</h2>
+    <p class="sub">Telas reais do protótipo. Selecione o perfil para ver como cada pessoa entra no sistema.</p>
+    <div class="tabs" role="tablist" aria-label="Perfis">
+      <button class="tab" role="tab" id="t0" aria-selected="true" aria-controls="p0">Coordenador</button>
+      <button class="tab" role="tab" id="t1" aria-selected="false" aria-controls="p1">Professor</button>
+      <button class="tab" role="tab" id="t2" aria-selected="false" aria-controls="p2">Aluno</button>
+    </div>
+    <div class="stage panel" id="p0" role="tabpanel" aria-labelledby="t0"><div class="lap"><img src="assets/tela-coordenador.webp" alt="Painel da Coordenação do sistema" loading="lazy"></div><div class="info"><h3>Painel da Coordenação</h3><p>Visão consolidada de toda a unidade escolar.</p><ul><li>Totais de professores, matérias, turmas e alunos</li><li>Filtros por unidade, matéria, turma, período e mês</li><li>Gráfico de assiduidade e alertas críticos</li><li>Cadastros, atestados, fiscalização de totens e relatórios</li></ul></div></div>
+    <div class="stage panel" id="p1" role="tabpanel" aria-labelledby="t1" hidden><div class="lap"><img src="assets/tela-professor.webp" alt="Painel do professor" loading="lazy"></div><div class="info"><h3>Painel do professor</h3><p>Acompanha a presença sem fazer chamada.</p><ul><li>Matérias vinculadas e frequência de cada uma</li><li>Alunos regulares e em risco</li><li>Frequência geral acumulada</li><li>Turmas, histórico e atendimento à coordenação</li></ul></div></div>
+    <div class="stage panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden><div class="lap"><img src="assets/tela-aluno.webp" alt="Portal do aluno com frequência e faltas" loading="lazy"></div><div class="info"><h3>Portal do aluno</h3><p>Mostra a própria frequência e permite justificar faltas.</p><ul><li>Dias e horas de falta</li><li>Horas de falta por matéria</li><li>Registro de faltas com status</li><li>Envio e acompanhamento de atestados</li></ul></div></div>
+
+    <div class="vid"><div class="kick">Em funcionamento</div><h3>Do cadastro do aluno ao totem de presença</h3><p class="sub">O coordenador cadastra o aluno com as fotos do rosto, e o totem reconhece o aluno e registra a presença.</p><div class="vframe"><video controls playsinline preload="metadata" poster="assets/capa-video.jpg"><source src="media/demo-sistema.mp4" type="video/mp4">Seu navegador não reproduz este vídeo.</video></div></div>
+
+    <div style="margin-top:90px">
+      <div class="kick">Equipe</div>
+      <h2>Quem construiu o sistema.</h2>
+      <div class="team">
+        <div class="p glass"><div class="av">AB</div><div>Aisha Bitler<span>Desenvolvimento</span></div></div>
+        <div class="p glass"><div class="av">AB</div><div>Ana Beatriz<span>Product Owner</span></div></div>
+        <div class="p glass"><div class="av">BN</div><div>Breno Nemer<span>Scrum Master</span></div></div>
+        <div class="p glass"><div class="av">GB</div><div>Gyovanna Blaustein<span>Desenvolvimento</span></div></div>
+        <div class="p glass"><div class="av">HC</div><div>Heloisa Campos<span>Desenvolvimento</span></div></div>
+        <div class="p glass"><div class="av">BM</div><div>Bruno Messias<span>Orientador · SENAI</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="end" id="acessar">
+  <div class="wrap">
+    <div class="kick">Obrigado</div>
+    <h2>Presença sem chamada.</h2>
+    <p class="sub">Sistema de Presença com Reconhecimento Facial · Trabalho de Conclusão de Curso · SENAI · 2026</p>
+  </div>
+</section>
+
+<div class="wrap src" id="fontes">
+  Fontes
+  <ol>
+    <li><a href="https://sampi.net.br/jundiai/noticias/2998689/jundiai/2026/08/faltas-frequentes-acendem-alerta-para-a-evasao-escolar-em-jundiai">Faltas frequentes acendem alerta para a evasão escolar em Jundiaí</a></li>
+    <li><a href="https://olhardigital.com.br/noticia/professores-brasileiros-realizam-chamada-por-reconhecimento-facial/92046">Olhar Digital: professores brasileiros realizam chamada por reconhecimento facial</a></li>
+    <li><a href="https://sol.sbc.org.br/index.php/erbase/article/download/15497/15340">Artigo na SBC, que cita matéria da BBC (2014)</a></li>
+    <li><a href="https://revistas.ifsertaope.edu.br/index.php/rsdv/article/download/235/325/1105">Revista Semiárido De Visu: automação de frequência com biometria</a></li>
+  </ol>
+</div>
+<footer>SENAI · Trabalho de Conclusão de Curso · 2026</footer>
+
+<script>
+var tabs=document.querySelectorAll('.tab');
+function sel(i){tabs.forEach(function(t,k){t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1;document.getElementById('p'+k).hidden=k!==i})}
+tabs.forEach(function(t,i){
+  t.addEventListener('click',function(){sel(i)});
+  t.addEventListener('keydown',function(e){var n=e.key==='ArrowRight'?(i+1)%3:e.key==='ArrowLeft'?(i+2)%3:-1;if(n>-1){sel(n);tabs[n].focus()}});
+});
+sel(0);
+(function(){
+var rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!('IntersectionObserver' in window))return;
+if(!rm)document.documentElement.classList.add('js');
+var els=document.querySelectorAll(rm?'.stat':'h2,.kick,.sub,.stat,.chips span,.node,.col,.rw,.mini,.slot,.docs .glass,.team .p,.pink h2,.pink p,.vid,.tabs,.go,.src');
+function count(el){var s=el.querySelector('strong');if(!s)return;var o=s.getAttribute('data-o')||s.textContent;s.setAttribute('data-o',o);var t0=null;
+ function f(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/1500),e=1-Math.pow(1-k,3);s.textContent=o.replace(/\d+/g,function(m){return Math.round(+m*e)});if(k<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var t=e.target;t.classList.add('in');if(t.classList.contains('stat'))count(t);io.unobserve(t);setTimeout(function(){t.classList.remove('rv','in')},1500+parseFloat(t.style.getPropertyValue('--d')||0)*1000)}})},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+els.forEach(function(el){var i=Array.prototype.indexOf.call(el.parentNode.children,el);el.style.setProperty('--d',((i%6)*0.09)+'s');if(!rm)el.classList.add('rv');io.observe(el)});
+})();
+(function(){
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var hov=window.matchMedia('(hover:hover)').matches;
+var pr=document.createElement('div');pr.className='progress';document.body.appendChild(pr);
+var nav=document.querySelector('nav'),hero=document.querySelector('.hero'),hin=hero.querySelector('.in');
+var links=[].slice.call(document.querySelectorAll('.pillnav a:not(.btn)')),secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+function onS(){var h=document.documentElement,sc=h.scrollTop||document.body.scrollTop,mx=h.scrollHeight-h.clientHeight;
+ pr.style.transform='scaleX('+(mx>0?sc/mx:0)+')';nav.classList.toggle('stuck',sc>80);
+ var cur=-1;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<innerHeight*.4)cur=i});
+ links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+ if(sc<innerHeight){hin.style.opacity=Math.max(0,1-sc/(innerHeight*.75));hin.style.transform='translateY('+(sc*.22)+'px)'}}
+addEventListener('scroll',onS,{passive:true});onS();
+[['8%','18%',220,'0s'],['72%','52%',300,'-5s'],['40%','72%',180,'-9s']].forEach(function(o){var d=document.createElement('div');d.className='orb';d.style.cssText='left:'+o[0]+';top:'+o[1]+';width:'+o[2]+'px;height:'+o[2]+'px;animation-delay:'+o[3];hero.appendChild(d)});
+var end=document.querySelector('.end');if(end){end.style.overflow='hidden';var d2=document.createElement('div');d2.className='orb';d2.style.cssText='left:calc(50% - 160px);bottom:-120px;width:320px;height:320px';end.appendChild(d2)}
+if(hov){hero.addEventListener('mousemove',function(e){var r=hero.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;hero.style.setProperty('--px',(x*-28)+'px');hero.style.setProperty('--py',(y*-18)+'px')});
+ document.querySelectorAll('.glass').forEach(function(c){c.addEventListener('mousemove',function(e){var r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;c.style.setProperty('--mx',x+'px');c.style.setProperty('--my',y+'px');if(c.classList.contains('rv'))return;var k=Math.min(1,320/r.width),rx=((y/r.height)-.5)*-8*k,ry=((x/r.width)-.5)*8*k;c.style.transform='perspective(900px) rotateX('+rx+'deg) rotateY('+ry+'deg) translateY(-4px)'});c.addEventListener('mouseleave',function(){c.style.transform=''})})}
+document.addEventListener('click',function(e){var b=e.target.closest('.btn,.tab,.pill');if(!b)return;var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height),sp=document.createElement('span');sp.className='rip';sp.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';b.appendChild(sp);setTimeout(function(){sp.remove()},750)});
+var sis=document.getElementById('sis');if(sis)sis.addEventListener('click',function(e){var cs=['#ff4a3d','#8B0000','#ffb36b','#ffffff'];for(var i=0;i<22;i++){var d=document.createElement('i');d.className='cf';var a=Math.random()*6.28,v=60+Math.random()*100;d.style.cssText='left:'+e.clientX+'px;top:'+e.clientY+'px;--dx:'+(Math.cos(a)*v)+'px;--dy:'+(Math.sin(a)*v)+'px;background:'+cs[i%4];document.body.appendChild(d);(function(x){setTimeout(function(){x.remove()},900)})(d)}});
+})();
+
+(function(){
+if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+document.addEventListener('click',function(e){if(navigator.vibrate&&e.target.closest('.btn,.tab,.dl,.pillnav a'))navigator.vibrate(10)});
+document.querySelectorAll('.glass').forEach(function(c){
+ c.addEventListener('pointerdown',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px');c.classList.add('touch')});
+ ['pointerup','pointercancel','pointerleave'].forEach(function(n){c.addEventListener(n,function(){c.classList.remove('touch')})})});
+if('IntersectionObserver' in window){var lo=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('live',e.isIntersecting)})},{rootMargin:'-38% 0px -38% 0px'});
+ document.querySelectorAll('.node,.col,.rw,.fact,.mini,.p').forEach(function(c){lo.observe(c)})}
+var st=document.querySelector('#sistema'),tx=0,ty=0;
+if(st){st.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+ st.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6||!e.target.closest('.stage'))return;
+  var cur=0;document.querySelectorAll('.tab').forEach(function(t,i){if(t.getAttribute('aria-selected')==='true')cur=i});
+  var n=dx<0?Math.min(2,cur+1):Math.max(0,cur-1);if(n!==cur)sel(n)},{passive:true})}
+var hr=document.querySelector('.hero');
+addEventListener('scroll',function(){hr.style.setProperty('--sy',(-(window.scrollY||0)*.12)+'px')},{passive:true});
+})();
+</script>
+</body>
+</html>
